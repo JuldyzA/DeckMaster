@@ -1,0 +1,150 @@
+﻿/* wwwroot/css/transactions.css */
+.tx-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.tx-card {
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid rgba(0,0,0,.08);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.06);
+    overflow: hidden;
+}
+
+.tx-head {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid rgba(0,0,0,.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.tx-title {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: .2px;
+}
+
+.tx-sub {
+    margin: 0;
+    color: rgba(0,0,0,.55);
+    font-size: .95rem;
+}
+
+.tx-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .tx-brand img {
+        width: 74px;
+        height: auto;
+        display: block;
+    }
+
+    .tx-brand span {
+        color: rgba(0,0,0,.55);
+        font-size: .95rem;
+    }
+
+.tx-table-wrap {
+    overflow: auto;
+}
+
+.tx-table {
+    margin: 0;
+    min-width: 980px;
+}
+
+    .tx-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bs-body-bg, #fff);
+        border-bottom: 1px solid rgba(0,0,0,.12);
+        font-weight: 700;
+        white-space: nowrap;
+        padding: 12px 14px;
+    }
+
+    .tx-table tbody td {
+        padding: 12px 14px;
+        vertical-align: middle;
+    }
+
+.tx-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: .92rem;
+}
+
+.tx-muted {
+    color: rgba(0,0,0,.55);
+}
+
+.tx-amount {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tx-sort a {
+    text-decoration: none;
+}
+
+    .tx-sort a:hover {
+        text-decoration: underline;
+    }
+
+.tx-sort-ind {
+    margin-left: 6px;
+    font-size: .9rem;
+    opacity: .75;
+}
+
+.badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: .85rem;
+    font-weight: 700;
+    border: 1px solid rgba(0,0,0,.08);
+    white-space: nowrap;
+}
+
+.badge-ok {
+    background: rgba(25,135,84,.12);
+    color: #146c43;
+}
+
+.badge-warn {
+    background: rgba(255,193,7,.16);
+    color: #8a6d00;
+}
+
+.badge-bad {
+    background: rgba(220,53,69,.12);
+    color: #b02a37;
+}
+
+.badge-info {
+    background: rgba(13,110,253,.12);
+    color: #0a58ca;
+}
+
+.badge-neutral {
+    background: rgba(108,117,125,.12);
+    color: #495057;
+}
+
+.tx-actions .btn {
+    border-radius: 12px;
+}
+
+.tx-empty {
+    padding: 26px 18px;
+    text-align: center;
+}

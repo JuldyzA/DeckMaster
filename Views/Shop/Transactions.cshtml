@@ -1,0 +1,147 @@
+﻿@using RolesDemo.Models
+
+@model PaginatedList<DeckMaster.Models.PayPalTransaction>
+
+@{
+    ViewData["Title"] = "PayPal Transactions";
+}
+
+<div class="tx-wrap">
+    <div class="tx-card">
+        <div class="tx-head">
+            <h2 class="tx-title">Transactions</h2>
+        </div>
+        <form asp-action="Transactions" method="get"
+              style="display:inline-block;">
+            <div class="form-actions no-color">
+                <div class="form-group" style="display:inline-block;">
+                    <span>Search by Email:</span>
+                    <input type="text" name="searchString"
+                           value="@ViewBag.CurrentFilter" required />
+                </div>
+                <div class="form-group" style="display:inline-block;">
+                    <input type="submit" value="Search"
+                           class="btn btn-primary" />
+                </div>
+                <a asp-action="Transactions">Back to Full List</a>
+            </div>
+        </form>
+
+        @if (Model == null || !Model.Any())
+        {
+            <div class="tx-empty">
+                <div class="tx-muted">No transactions found.</div>
+            </div>
+        }
+        else
+        {
+            <div class="tx-table-wrap">
+                <table class="table table-hover tx-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Payment ID</th>
+
+                            <th scope="col" class="tx-sort">
+                                @Html.ActionLink("Created", "Transactions", new { sortOrder = ViewBag.DateSortParm,
+                                                                                    searchString = ViewBag.CurrentFilter,
+                                                                                    pageNumber = Model.PageIndex })
+                                <span class="tx-sort-ind">
+                                    @(ViewBag.DateSortParm == "date_asc" ? "▼" : ViewBag.DateSortParm == "date_desc" ? "▲" : "")
+                                </span>
+                            </th>
+
+                            <th scope="col">Payer Name</th>
+                            <th scope="col">Payer Email</th>
+
+                            <th scope="col" class="tx-sort">
+                                @Html.ActionLink("Amount", "Transactions", new { sortOrder = ViewBag.AmountSortParm,
+                                                                                    searchString = ViewBag.CurrentFilter,
+                                                                                    pageNumber = Model.PageIndex })
+                                <span class="tx-sort-ind">
+                                    @(ViewBag.AmountSortParm == "amount_asc" ? "▼" : ViewBag.AmountSortParm == "amount_desc" ? "▲" : "")
+                                </span>
+                            </th>
+
+                            <th scope="col">Status</th>
+                            <th scope="col">MOP</th>
+                            <th scope="col" class="text-end"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var t in Model)
+                        {
+                            <tr>
+                                <td class="tx-mono">@t.PayPalCaptureId</td>
+
+                                <td class="tx-mono">
+                                    @t.PaidAtUtc.ToString("yyyy-MM-dd HH:mm")
+                                </td>
+
+                                <td>@(t.PayerName ?? "N/A")</td>
+
+                                <td class="tx-muted">
+                                    @(t.PayerEmail ?? "N/A")
+                                </td>
+
+                                <td class="tx-amount">
+                                    @($"${t.Amount:0.00} {t.Currency}")
+                                </td>
+
+                                <td>
+                                    <span class="badge-pill ">
+                                        @(t.Status ?? "N/A")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge-pill @(t.MethodOfPayment)">
+                                        @(t.MethodOfPayment ?? "N/A")
+                                    </span>
+                                </td>
+
+                                <td class="text-end tx-actions">
+                                    <a class="btn btn-sm btn-primary"
+                                       asp-controller="Shop"
+                                       asp-action="PayPalConfirmation"
+                                       asp-route-id="@t.Id">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- Pagination Controls -->
+    <div class="pagination-container">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.HasPreviousPage() ? "" : "disabled")">
+                <a class="page-link" href="@Url.Action("Transactions",
+                    new {
+                        sortOrder   = ViewBag.CurrentSort,
+                        searchString = ViewBag.CurrentFilter,
+                        pageNumber  = Model.PageIndex - 1
+                    })">
+                    Previous
+                </a>
+            </li>
+
+            <li class="page-item @(Model.HasNextPage() ? "" : "disabled")">
+                <a class="page-link" href="@Url.Action("Transactions",
+                    new {
+                        sortOrder   = ViewBag.CurrentSort,
+                        searchString = ViewBag.CurrentFilter,
+                        pageNumber  = Model.PageIndex + 1
+                    })">
+                    Next
+                </a>
+            </li>
+        </ul>
+    </div>
+
+
+            </div>
+        }
+    </div>
+</div>

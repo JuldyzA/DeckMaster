@@ -1,0 +1,209 @@
+﻿@model IEnumerable<ProductVM>
+@using DeckMaster.ViewModels;
+@inject IConfiguration Configuration
+
+<partial name="_Shop" for="@Model" />
+@{
+
+    var paypalClientId = Configuration["PayPal:ClientId"];
+    var currency = Configuration["PayPal:Currency"];
+}
+
+@if (User?.Identity?.IsAuthenticated == true)
+{
+    currency = "CAD";
+    ProductVM? firstRecord = Model.FirstOrDefault();
+   
+    if (firstRecord != null)
+    {
+        currency = firstRecord.Currency;
+    }
+
+    <div class="row justify-content-end mt-3">
+        <div class="col-auto">
+            <div class="border rounded-3 px-3 py-2 bg-light">
+                <div class="text-center mb-1">
+                    <small class="text-muted">Pay with</small>
+                </div>
+                <div id="paypal-button-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-end">
+        <div class="col-sm-3 col-md-2">
+            <table class="table table-sm">
+                <caption class="visually-hidden">Order summary</caption>
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="text-danger">Items</span></th>
+                        <th scope="col"><span class="text-danger">Amount</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span id="totalItems">0</span></td>
+                        <td>
+                            $<span id="totalAmount" data-value="0">0</span>
+                            <input type="hidden" id="TotalAmount" name="TotalAmount" value="0" />
+                            <span id="currency" data-value="@currency">@currency</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <script src="https://www.paypal.com/sdk/js?client-id=@paypalClientId&currency=@currency"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const currency = '@currency';
+
+            paypal.Buttons({
+
+                //Validate cart before PayPal creates an order
+                onClick: function (data, actions) {
+                    const totalSpan = document.getElementById('totalAmount');
+                    const rawValue = totalSpan ? totalSpan.getAttribute('data-value') : null;
+                    const total = parseFloat(rawValue) || 0;
+
+                    if (total <= 0) {
+                        alert('Your cart is empty. Please add an item before proceeding to payment.');
+                        // Stop PayPal flow
+                        return actions.reject();
+                    }
+
+                    // Allow PayPal to continue (calls createOrder)
+                    return actions.resolve();
+                },
+
+                //Create PayPal order with dynamic total
+                createOrder: function (data, actions) {
+                    const totalSpan = document.getElementById('totalAmount');
+                    const rawValue = totalSpan ? totalSpan.getAttribute('data-value') : null;
+                    const total = parseFloat(rawValue) || 0;
+
+                    // Just in case, never send 0 to PayPal
+                    const safeTotal = Math.max(total, 0.01);
+
+                    return actions.order.create({
+                        purchase_units: [{
+                            amount: {
+                                value: safeTotal.toFixed(2),
+                                currency_code: currency
+                            }
+                        }]
+                    });
+                },
+
+                //Capture payment and redirect to PayPalConfirmation
+                        onApprove: async function (data, actions) {
+
+              //Capture the order 
+              const details = await actions.order.capture();
+
+              //Order ID
+              const payPalOrderId = details.id;
+
+              //Capture object (date + capture id)
+              const capture = details.purchase_units?.[0]?.payments?.captures?.[0];
+
+              const payPalCaptureId = capture?.id;
+                    if (!payPalCaptureId) {
+              alert("PayPal capture id is missing. Payment was captured but details are incomplete.");
+              return;
+            }
+
+              //  Amount + currency (prefer capture amount if available)
+              const amount = Number(capture?.amount?.value ?? details.purchase_units?.[0]?.amount?.value ?? 0);
+                  const capturedCurrency = capture?.amount?.currency_code
+            ?? details.purchase_units?.[0]?.amount?.currency_code
+            ?? '@currency';
+
+            //Payer info
+            const payerEmail = details.payer?.email_address || null;
+
+            const payerFirst = details.payer?.name?.given_name || "";
+            const payerLast  = details.payer?.name?.surname || "";
+            const payerName  = (payerFirst + " " + payerLast).trim() || "Customer";
+
+            //Date/time (PayPal returns ISO string like "2025-12-15T...Z")
+            const paidAtUtc = capture?.create_time ?? new Date().toISOString();
+
+            const status = capture?.status ?? details.status ?? null;
+            const methodOfPayment = data.paymentSource ?? "paypal";
+
+            // MVC URL 
+            const saveUrl = '@Url.Action("SavePayPalTransaction", "Shop")';
+            const confirmUrlBase = '@Url.Action("PayPalConfirmation", "Shop")';
+
+
+            const res = await fetch(saveUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                PayPalOrderId: payPalOrderId,
+                PayPalCaptureId: payPalCaptureId,
+                Amount: amount,
+                Currency: capturedCurrency,
+                PayerEmail: payerEmail,
+                PayerName: payerName,
+                PaidAtUtc: paidAtUtc,
+                MethodOfPayment: methodOfPayment,
+                Status: status
+            })
+          });
+
+          if (!res.ok) {
+ 
+            const text = await res.text();
+            alert("Failed to save transaction: " + text);
+            return;
+          }
+
+          const json = await res.json();
+
+          // 9) Redirect to confirmation page using DB id
+          window.location.assign( confirmUrlBase + "?id=" + encodeURIComponent(json.id));
+        },
+
+
+                onCancel: function (data) {
+                    alert('Transaction was cancelled.');
+                },
+
+                onError: function (err) {
+                    console.error(err);
+                    alert('An error occurred during the transaction.');
+                },
+
+                // Button styling
+                style: {
+                    layout: 'vertical',
+                    color: 'blue',
+                    shape: 'rect',
+                    label: 'paypal'
+                }
+
+            }).render('#paypal-button-container');
+        });
+    </script>
+
+
+}
+else
+{
+    <div class="row">
+        <div class="offset-2 col-sm-6">
+            <div class="form-group">
+                <button class="btn btn-primary"
+                        style="border-color:#6E0B14; background-color: #6E0B14;"
+                        onclick="location.href='@Url.Content("~/Identity/Account/Login")'">
+                    Login to Purchase
+                </button>
+            </div>
+        </div>
+    </div>
+}

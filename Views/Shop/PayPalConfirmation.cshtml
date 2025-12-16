@@ -1,0 +1,28 @@
+﻿@model DeckMaster.Models.PayPalTransaction
+
+@{
+    ViewData["Title"] = "Payment Confirmation";
+}
+
+<h2>Congratulation @Model.PayerName ! </h2>
+
+@if (TempData["Message"] is string msg)
+{
+    var parts = msg.Split('|', 2);
+    var type = parts[0]; 
+    var text = parts.Length > 1 ? parts[1] : msg;
+
+    <div class="alert alert-@type" role="alert">
+        @text
+    </div>
+}
+
+<div class="border rounded p-3">
+    <p>Thank you for your payment!</p>
+
+    <p> Your @($"${Model.Amount:0.00} {Model.Currency}") Paypal transaction was successful. </p>
+
+    <p>Keep this transaction id for future reference. @Model.PayPalCaptureId </p>
+
+ 
+</div>
